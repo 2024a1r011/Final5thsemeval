@@ -1,4 +1,4 @@
-"""Streamlit demo for the Resume Quality & Job Fit Analyzer (mid-project, stages 1-5).
+"""Streamlit demo for the Resume Quality & Job Fit Analyzer (all stages).
 
 Run from the project root:
     streamlit run app.py
@@ -16,6 +16,10 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from resume_analyzer import pipeline as pl                      # noqa: E402
+from resume_analyzer.report import build_report, to_markdown  # noqa: E402
+from resume_analyzer.dashboard import render                  # noqa: E402
+from resume_analyzer import company_ui                        # noqa: E402
+from resume_analyzer.matching import load_embedding_matcher     # noqa: E402
 
 st.set_page_config(page_title="Resume Quality & Job Fit Analyzer", layout="wide")
 
@@ -24,8 +28,13 @@ st.set_page_config(page_title="Resume Quality & Job Fit Analyzer", layout="wide"
 # Cached work
 # --------------------------------------------------------------------------
 @st.cache_data(show_spinner=False)
-def run_analysis(resume_bytes: bytes, filename: str, jd_text: str):
-    return pl.analyze(resume_bytes, filename, jd_text)
+def run_analysis(resume_bytes: bytes, filename: str, jd_text: str, method: str = "tfidf"):
+    matcher = None
+    if method == "embedding":
+        matcher, why = load_embedding_matcher()
+        if matcher is None:
+            raise RuntimeError("Embedding model unavailable. " + why)
+    return pl.analyze(resume_bytes, filename, jd_text, matcher)
 
 
 @st.cache_data(show_spinner=False)
@@ -38,7 +47,7 @@ def run_evaluations():
 # Header + sidebar inputs
 # --------------------------------------------------------------------------
 st.title("Resume Quality & Job Fit Analyzer")
-st.caption("Prototype at the mid-project review: stages 1 to 5 of 8 are working. "
+st.caption("Final prototype. "
            "Scores here are this project's own analysis, not an ATS score.")
 
 st.sidebar.header("1. Resume")
@@ -66,13 +75,16 @@ if jd_mode == "Sample JD":
 else:
     jd_text = st.sidebar.text_area("Paste the job description", value="", height=300)
 
+use_emb = st.sidebar.checkbox("Use embedding matcher", value=False) is True
+method = "embedding" if use_emb else "tfidf"
+
 if not resume_bytes or not jd_text.strip():
     st.info("Pick or upload a resume and choose or paste a job description in the sidebar.")
     st.stop()
 
 try:
     with st.spinner("Analyzing..."):
-        result = run_analysis(resume_bytes, resume_name, jd_text)
+        result = run_analysis(resume_bytes, resume_name, jd_text, method)
 except Exception as exc:                                        # show, don't crash
     st.error(f"Could not analyze this input: {exc}")
     st.stop()
@@ -81,8 +93,9 @@ for w in result.warnings:
     st.warning(w)
 
 prof, jd = result.profile, result.jd
+st.markdown(render(result, build_report(result)), unsafe_allow_html=True)
 tabs = st.tabs(["Overview", "Resume understanding", "Skills & evidence",
-                "Job requirements", "Evidence matches", "Evaluation", "Roadmap"])
+                "Job requirements", "Evidence matches", "Evaluation", "Roadmap", "Gap analysis", "Final report", "Target Roles"])
 
 # --------------------------------------------------------------------------
 # Overview
@@ -122,11 +135,11 @@ with tabs[0]:
             st.write("❌ " + item)
     st.caption("Name-level check that understands 'A or B' alternatives. It does not yet "
                "recognise related evidence (e.g. unit tests for 'integration testing'); "
-               "that is what the embedding stage adds.")
+               "see the Gap analysis tab.")
 
     st.metric("Baseline similarity (TF-IDF)", f"{result.baseline_score:.0f} / 100",
               help="A naive word-overlap number, shown only as the baseline. The final "
-                   "report will explain its scores instead of giving one unexplained number.")
+                   "report explains its scores instead of giving one unexplained number.")
 
 # --------------------------------------------------------------------------
 # Resume understanding
@@ -212,8 +225,7 @@ with tabs[5]:
             st.session_state["eval_rows"] = run_evaluations()
     if "eval_rows" in st.session_state:
         st.dataframe(st.session_state["eval_rows"], hide_index=True)
-        st.caption("Requirement matching: the TF-IDF baseline is scored; the embedding matcher "
-                   "will be scored on the same labeled requirements.")
+        st.caption("Embedding results show 'not run' if the model is not installed.")
 
 # --------------------------------------------------------------------------
 # Roadmap
@@ -223,6 +235,50 @@ with tabs[6]:
                 "Job description, Semantic matching, Gap analysis, Explainable report.")
     st.dataframe([{"Stage": n, "Component": name, "Status": pl.STAGE_LABELS[status]}
                   for n, name, status in pl.STAGES], hide_index=True)
-    st.markdown("**Next:** sentence-embedding matcher compared against TF-IDF; "
-                "strong / partial / missing classification; resume quality scoring; "
-                "explainable report with recommendations.")
+    st.markdown("**Future work:** larger real-world test sets, calibrated thresholds, "
+                "human-rated quality scores, optional LLM wording.")
+
+# --------------------------------------------------------------------------
+# Gap analysis
+# --------------------------------------------------------------------------
+report = build_report(result)
+gaps = report["gaps"]
+with tabs[7]:
+    st.metric("Job fit", f"{report['fit']:.0f} / 100",
+              help="Must-have weight 2, nice 1; strong 1, partial 0.5, missing 0")
+    icon = {"strong": "🟢", "partial": "🟡", "missing": "🔴"}
+    for g in gaps:
+        with st.expander(f"{icon[g.status]} {g.status} | {g.priority} | {g.requirement}"):
+            for line in g.reasons:
+                st.write("- " + line)
+            for line in g.evidence:
+                st.info(line)
+
+# --------------------------------------------------------------------------
+# Final report
+# --------------------------------------------------------------------------
+with tabs[8]:
+    q1, q2 = st.columns(2)
+    q1.metric("Job fit", f"{report['fit']:.0f} / 100")
+    q2.metric("Resume quality", f"{report['quality']:.0f} / 100")
+    for c in report["checks"]:
+        st.write(f"**{c.name}: {c.score}/25**. {c.reason}")
+    st.markdown("**Recommendations**")
+    for line in report["recommendations"]:
+        st.write("- " + line)
+    st.download_button("Download report", to_markdown(result, report), "report.md")
+
+# --------------------------------------------------------------------------
+# Target Roles
+# --------------------------------------------------------------------------
+def selected_matcher():
+    if method != "embedding":
+        return None
+    matcher, why = load_embedding_matcher()
+    if matcher is None:
+        raise RuntimeError("Embedding model unavailable. " + why)
+    return matcher
+
+
+with tabs[9]:
+    company_ui.draw(resume_bytes, resume_name, selected_matcher)

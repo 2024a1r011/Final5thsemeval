@@ -112,6 +112,32 @@ class TfidfMatcher(Matcher):
         return (R @ E.T).toarray()               # rows are L2-normalised: dot = cosine
 
 
+class EmbeddingMatcher(Matcher):
+    """Step 7: sentence-embedding similarity. Needs requirements-later.txt and,
+    on first use, an internet connection to download the model."""
+    name = "embedding"
+
+    def __init__(self, model_name="all-MiniLM-L6-v2", encoder=None):
+        if encoder is None:
+            from sentence_transformers import SentenceTransformer
+            encoder = SentenceTransformer(model_name).encode
+        self.encoder = encoder
+
+    def similarity(self, evidence_texts, requirement_texts):
+        def unit(texts):
+            v = np.asarray(self.encoder(list(texts)), dtype=float)
+            return v / np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-12)
+        return np.clip(unit(requirement_texts) @ unit(evidence_texts).T, 0.0, 1.0)
+
+
+def load_embedding_matcher():
+    """Return (matcher, None), or (None, reason) if the model cannot be loaded."""
+    try:
+        return EmbeddingMatcher(), None
+    except Exception as exc:
+        return None, f"{type(exc).__name__}: {exc}"
+
+
 def baseline_similarity(matches: List[RequirementMatch]) -> float:
     """Priority-weighted mean of each requirement's best score, as a 0-100 number.
 

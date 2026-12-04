@@ -109,7 +109,7 @@ class TestEvalAll(unittest.TestCase):
         self.assertGreaterEqual(len(rows), 12)
         self.assertEqual({"Component", "Metric", "Baseline", "Ours", "Test set"}, set(rows[0]))
         comps = {r["Component"] for r in rows}
-        self.assertEqual(len(comps), 4)
+        self.assertEqual(len(comps), 5)
 
 
 if __name__ == "__main__":

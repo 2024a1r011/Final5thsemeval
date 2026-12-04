@@ -1,0 +1,7 @@
+{
+  "companies": ["Google", "Microsoft", "Amazon", "Adobe", "NVIDIA", "Infosys", "TCS", "Oracle"],
+  "suggested_roles": ["Software Engineer", "Software Development Engineer (SDE)", "Backend Developer",
+    "Full Stack Developer", "Data Engineer", "Software Engineering Intern", "Backend Engineering Intern"],
+  "scoring": {"importance_weights": {"must": 2, "nice": 1},
+              "status_credit": {"strong": 1.0, "partial": 0.5, "missing": 0.0}}
+}

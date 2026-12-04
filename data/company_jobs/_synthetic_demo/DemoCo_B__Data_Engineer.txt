@@ -1,0 +1,15 @@
+Company: DemoCo B (synthetic)
+Role: Data Engineer
+Synthetic: yes
+Posting Link:
+Date Copied:
+
+Responsibilities:
+- Build data pipelines using Python.
+
+Requirements:
+- Strong SQL.
+- Experience with Docker and Git.
+
+Preferred Skills:
+- Exposure to AWS.

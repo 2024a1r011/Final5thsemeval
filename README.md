@@ -82,3 +82,25 @@ with Python 3.12 or 3.13 and install there.
 - Year-only date ranges give approximate experience durations.
 - TF-IDF matches shared words only: it cannot link "B.Tech" to "Bachelor's degree" or
   "query indexing" to "optimise database queries", and a certificate title can outrank a work bullet.
+
+## Steps 7-11 (final)
+- Step 7  Embedding matcher (matching.py). Install: pip install -r requirements-later.txt
+- Step 8  Gap analysis: strong / partial / missing (gaps.py)
+- Step 9  Quality rubric (quality.py)
+- Step 10 Explainable report (report.py, "Final report" tab)
+- Step 11 Final evaluation: python scripts/eval_all.py (see docs/FINAL_NOTES.md)
+
+Run: python -m streamlit run app.py
+
+## Target Roles
+Paste up to three job postings (with Responsibilities / Requirements / Preferred Skills headings)
+to see a readiness score for each, a comparison with common skill gaps, and a roadmap.
+Tick the demo box to try made-up postings. Optional saved postings can be added as files
+(see docs/JOB_POSTING_TEMPLATE.txt).
+
+Score: sum(weight x credit) / sum(weight) x 100; must=2, preferred=1; strong=1, partial=0.5,
+missing=0 (data/company_metadata.json).
+
+Limitations: not a hiring probability; text-similarity judgements can be wrong; roadmap
+suggestions are templates; this feature has no labeled evaluation. Automatic job collection is
+future work.

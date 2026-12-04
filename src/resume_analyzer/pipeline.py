@@ -37,10 +37,10 @@ STAGES = [
     ("2", "Document understanding", "done"),
     ("3", "Candidate profile", "done"),
     ("4", "Job understanding", "done"),
-    ("5", "Semantic matching", "baseline"),     # TF-IDF now, embeddings next
-    ("6", "Gap analysis", "planned"),
-    ("7", "Resume quality engine", "planned"),
-    ("8", "Explainable report", "planned"),
+    ("5", "Semantic matching", "done"),
+    ("6", "Gap analysis", "done"),
+    ("7", "Resume quality engine", "done"),
+    ("8", "Explainable report", "done"),
 ]
 STAGE_LABELS = {"done": "Done", "baseline": "Baseline done (embeddings next)",
                 "planned": "Planned"}

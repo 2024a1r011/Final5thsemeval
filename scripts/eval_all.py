@@ -19,7 +19,7 @@ def summary():
     import eval_matching
     import eval_sections
     import eval_skills
-    from resume_analyzer.matching import TfidfMatcher
+    from resume_analyzer.matching import TfidfMatcher, load_embedding_matcher
 
     rows = []
 
@@ -43,11 +43,19 @@ def summary():
     add("Job description parsing", "Skill F1", f(S["base"][2]), f(S["ours"][2]), "6 labeled JDs")
     add("Job description parsing", "Must-vs-nice accuracy", "n/a", f(S["prio"]), "6 labeled JDs")
 
+    import eval_gaps
     m = eval_matching.evaluate(TfidfMatcher())
+    emb, _ = load_embedding_matcher()
+    e = eval_matching.evaluate(emb) if emb else None
     for label, key in (("Hit@1", "hit1"), ("Hit@3", "hit3"), ("MRR", "mrr"),
                        ("Evidence-vs-none AUROC", "auroc")):
-        add("Requirement matching", label, f(m[key]), "embeddings: next stage",
+        add("Requirement matching", label, f(m[key]), f(e[key]) if e else "not run",
             f"{m['n_answerable'] + m['n_unanswerable']} labeled requirements")
+    g, ge = eval_gaps.run(TfidfMatcher()), eval_gaps.run(emb) if emb else None
+    for label, key in (("Accuracy", "accuracy"), ("F1", "f1")):
+        base = f(g["majority"]) if key == "accuracy" else "-"
+        ours = f"TF-IDF {f(g[key])}" + (f", embedding {f(ge[key])}" if ge else "")
+        add("Missing-requirement detection", label, base, ours, f"{g['n']} labeled requirements")
     return rows
 
 
@@ -64,7 +72,8 @@ def main():
         last = r["Component"]
         vals = [comp] + [str(r[c]) for c in cols[1:]]
         print("  ".join(v.ljust(w) for v, w in zip(vals, widths)))
-    print("\nNote: matching 'Baseline' column is TF-IDF; the embedding matcher is the next stage.")
+    print("\nMatching rows: Baseline = TF-IDF, Ours = embeddings. "
+          "Gap rows: Baseline = always guessing the majority class.")
 
 
 if __name__ == "__main__":

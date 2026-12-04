@@ -1,0 +1,15 @@
+Company: <company>
+Role: <role>
+
+Posting Link: <official careers page URL>
+Date Copied: YYYY-MM-DD
+Status: open
+
+Responsibilities:
+- <copy from the posting>
+
+Requirements:
+- <copy from the posting>
+
+Preferred Skills:
+- <copy from the posting>

@@ -31,7 +31,7 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from resume_analyzer.jd import parse_job_description          # noqa: E402
-from resume_analyzer.matching import TfidfMatcher, evidence_pool   # noqa: E402
+from resume_analyzer.matching import TfidfMatcher, evidence_pool, load_embedding_matcher   # noqa: E402
 from resume_analyzer.profile import build_profile             # noqa: E402
 from resume_analyzer.sections import parse_resume             # noqa: E402
 from eval_skills import load_resume_text                      # noqa: E402
@@ -122,3 +122,9 @@ def report(name, r):
 
 if __name__ == "__main__":
     report("TF-IDF baseline", evaluate(TfidfMatcher()))
+    emb, why = load_embedding_matcher()
+    print()
+    if emb:
+        report("Embeddings (all-MiniLM-L6-v2)", evaluate(emb))
+    else:
+        print(f"Embedding matcher not run: {why}")

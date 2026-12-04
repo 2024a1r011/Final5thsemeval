@@ -1,0 +1,17 @@
+Company: DemoCo A (synthetic)
+Role: Backend Developer
+Synthetic: yes
+Posting Link:
+Date Copied:
+
+Responsibilities:
+- Build REST APIs for internal services.
+- Write unit tests for the code you ship.
+
+Requirements:
+- Strong Python with Flask, Django or FastAPI.
+- Experience with SQL and Git.
+- Experience with Docker.
+
+Preferred Skills:
+- Exposure to AWS.
